@@ -408,6 +408,7 @@ function renderLogin(){
 }
 function doLogin(){
   var u=$('lgU').value.trim().toLowerCase(),p=$('lgP').value,st=$('lgSt');
+  if(/^https?:\/\//.test(u)){st.textContent='Ici, mettez le nom d’utilisateur de l’app (pas le lien). Le lien /exec se colle après, dans Paramètres.';return;}
   if(!u||!p){st.textContent='Remplissez le nom et le mot de passe';return;}
   $('lgB').disabled=true;st.style.color='var(--mut)';st.textContent='Connexion…';
   login(u,p,$('lgK').checked).then(function(){boot();}).catch(function(e){$('lgB').disabled=false;st.style.color='';st.textContent=e.message==='Failed to fetch'?'Pas de connexion internet':e.message;});
