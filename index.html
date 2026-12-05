@@ -1231,7 +1231,7 @@ function tkDrawUI(){
   if(!TK||!$('tkBox'))return;var sel=TK.R.filter(function(r,i){return TK.on[i];}),trs=tkTrs();
   window._tk=sel.length?tkDraw(TK.d,TK.ty,sel,TK.noTr):'';
   $('tkBox').innerHTML=(sel.length?'<img class="tkimg" src="'+window._tk+'" alt="ticket">':'<div class="empty" style="padding:16px">Cochez au moins un livreur</div>')+
-    '<div class="help">'+I('printer')+'<span>'+(btHas()?'Le ticket part directement à l’imprimante Bluetooth.':'Mettez la <b>même taille</b> ici et dans l’application de l’imprimante.')+'</span></div><button class="btn" onclick="'+(btHas()?'tkBt()':'tkSend()')+'"'+(sel.length?'':' disabled')+'>'+I('printer')+'Imprimer</button>'+
+    '<div class="help">'+I('printer')+'<span>'+(btHas()?'Le ticket part directement à l’imprimante Bluetooth.':isDesk()?'La fenêtre d’impression s’ouvre : choisissez l’imprimante et le papier <b>100 × '+(TKH.indexOf(+UI.tkH)>=0?+UI.tkH:100)+' mm</b>, marges <b>Aucune</b>.':'Mettez la <b>même taille</b> ici et dans l’application de l’imprimante.')+'</span></div><button class="btn" onclick="'+(btHas()?'tkBt()':'tkSend()')+'"'+(sel.length?'':' disabled')+'>'+I('printer')+'Imprimer</button>'+
     '<button class="btn ghost" onclick="hubOpen(null,tkPrintBack)">'+I('package')+'Imprimer les Hubs (sacs)</button>'+
     (btHas()?'<div class="status" id="tkSt"></div><div class="btrow">'+I('printer')+'<span>'+(btCfg().a?'Imprimante : <b>'+esc(btCfg().n)+'</b>':'Aucune imprimante choisie')+'</span><button class="chip" onclick="btPick(tkPrintBack)">'+(btCfg().a?'Changer':'Choisir')+'</button></div>':'')+
     '<button class="btn wa" onclick="tkWa()"'+(sel.length?'':' disabled')+'>'+I('send')+'Envoyer sur WhatsApp</button>'+
@@ -1347,6 +1347,7 @@ function tkSend(){
   /* Chrome Android (sans l'application) : ouvrir Sonicod Print directement */
   if(/Android/.test(navigator.userAgent)&&!/; wv\)/.test(navigator.userAgent)){
     location.href='intent://print?img='+encodeURIComponent(u.split(',')[1])+'&copies=1#Intent;scheme=sonicodprint;package=ma.sonicod.print;end';return;}
+  if(isDesk()){var mm0=TKH.indexOf(+UI.tkH)>=0?+UI.tkH:100;deskPrint([u],100,mm0);return;}
   try{var dp=(TK&&TK.d||'').split('-');pdfShare(tkPdf(u),'ticket-sonicod'+(dp.length===3?'-'+dp[2]+'-'+dp[1]:'')+'.pdf');return;}catch(e){}
   tkSave('pdf');
 }
@@ -3204,10 +3205,23 @@ function hubClose(){var t=HUB.then;HUB.then=null;closeSheet();if(t)setTimeout(t,
 
 
 
-function hubGoTxt(t){return t?'Imprimer '+t+' étiquette'+(t>1?'s':'')+(btHas()?'':' (PDF)'):'Rien de coché';}
+function hubGoTxt(t){return t?'Imprimer '+t+' étiquette'+(t>1?'s':'')+(btHas()||isDesk()?'':' (PDF)'):'Rien de coché';}
+/* PC (Windows / Mac) : fenêtre d'impression directe, pages 100 × 100 */
+function isDesk(){return !/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));}
+function deskPrint(imgs,wmm,hmm){
+  var old=document.getElementById('prFrame');if(old)old.remove();
+  var f=document.createElement('iframe');f.id='prFrame';f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';document.body.appendChild(f);
+  var d=f.contentWindow.document;d.open();
+  d.write('<!DOCTYPE html><html><head><style>@page{size:'+wmm+'mm '+hmm+'mm;margin:0}html,body{margin:0;padding:0}img{display:block;width:'+wmm+'mm;height:'+hmm+'mm;page-break-after:always;break-after:page}img:last-child{page-break-after:auto;break-after:auto}</style></head><body>'+
+    imgs.map(function(u){return '<img src="'+u+'">';}).join('')+'</body></html>');d.close();
+  var go=function(){try{f.contentWindow.focus();f.contentWindow.print();}catch(e){toast(I('circle-x')+'Impression impossible');}};
+  var im=d.images,n=im.length,k=0;if(!n){go();return;}
+  for(var i=0;i<n;i++){if(im[i].complete){if(++k===n)setTimeout(go,100);}else im[i].onload=im[i].onerror=function(){if(++k===n)setTimeout(go,100);};}
+}
 function hubShare(){
   var J=hubJobs();if(!J.length)return;
   var pages=J.map(function(j){return hubDraw(j.h,j.k,j.n).toDataURL('image/jpeg',0.92);});
+  if(isDesk()){deskPrint(pages,100,100);return;}
   pdfShare(pdfPages(pages,100,100,800,800),'hubs-sonicod-'+J.length+'.pdf');
 }
 /* PDF de plusieurs pages (une image JPEG par page) */
