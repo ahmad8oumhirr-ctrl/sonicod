@@ -692,6 +692,22 @@ html{background:#f3edfb}
 nav::after{content:"";position:absolute;left:0;right:0;top:100%;height:240px;background:var(--card)}
 html:not([data-theme="dark"]) nav::after{background:#6a17c4}
 .hero{padding-top:calc(34px + env(safe-area-inset-top,0px))!important}
+/* v6.7 Hubs 100 × 100 */
+.hubtop{display:flex;gap:12px;align-items:flex-start;margin-bottom:4px}
+#hubPv{width:112px;height:112px;border-radius:10px;background:#fff;border:1px solid var(--line);flex:none;object-fit:contain}
+#hubM{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:14px}
+.hubnum{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:10px;opacity:.9}.hubnum input{width:18px;height:18px;accent-color:#a855f7}
+.hubr{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}.hubr:last-child{border-bottom:0}
+.hubr label{flex:1;display:flex;align-items:center;gap:10px;min-width:0;cursor:pointer}.hubr label input{width:22px;height:22px;accent-color:#a855f7;flex:none}
+.hubr label span{display:flex;flex-direction:column;min-width:0}.hubr label small{opacity:.65;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hubr.on b{color:var(--acc)}
+.hubi{width:32px;height:32px;display:flex;align-items:center;justify-content:center;opacity:.6;flex:none}.hubi svg{width:16px;height:16px}
+.hubq{display:flex;align-items:center;gap:2px;flex:none}.hubq button{width:32px;height:32px;border-radius:9px;background:var(--card2);display:flex;align-items:center;justify-content:center}
+.hubq button svg{width:15px;height:15px}.hubq b{min-width:26px;text-align:center;font-size:16px}
+.hubad{display:grid;grid-template-columns:1.2fr 1.1fr 1fr auto;gap:6px}.hubad input{min-width:0;padding:10px 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--txt);text-transform:uppercase;font-size:13px}
+.hubad .chip{height:auto;justify-content:center}
+.hubbtn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px;border-radius:999px;background:linear-gradient(135deg,#9d3cff,#6d28d9);color:#fff;font-weight:700;font-size:12.5px;flex:none}
+.hubbtn svg{width:15px;height:15px}
 </style>
 </head>
 <body>
@@ -1432,7 +1448,7 @@ function pSaisie(){
     if(!T.length)h+='<div class="empty"><div class="ic">'+I('clipboard-list')+'</div>Le template est vide.'+(isOwner()?'<br><button class="btn" style="margin-top:12px" onclick="go(\'tpl\')">'+I('plus')+'Ajouter des lignes</button>':'')+'</div>';
     else{
       var nsv=T.filter(function(t){return (dm[lvK(t.lv)]||{}).E;}).length;
-      h+='<div class="tlh"><span>Livreur · template</span><span>'+(nsv?I('check')+nsv+' / '+T.length:T.length+' livreurs')+'</span></div>';
+      h+='<div class="tlh"><span>Livreur · template</span><button class="hubbtn" onclick="hubOpen()">'+I('printer')+'Hub</button><span>'+(nsv?I('check')+nsv+' / '+T.length:T.length+' livreurs')+'</span></div>';
       T.forEach(function(t,i){if(city&&norm(t.lv).indexOf(norm(city))<0)return;
         var k=tk(t),q=SA.q[k]||{},ov=SA.ov[k],dn=dm[lvK(t.lv)]||{E:0,R:0},tr=trNow(t,d),pt=P()?linePriceTxt(t,ov):'',pk='E|'+k;
         var typed=q.E!=null&&q.E!=='',val=typed?q.E:(dn.E?String(dn.E):''),tc=dn.E&&trChg(d,t),chg=dn.E&&((typed&&(parseInt(q.E,10)||0)!==dn.E)||tc);
@@ -1579,6 +1595,7 @@ function saveSaisie(o){
   PHS.miss=phMissing();
   var e=0,r=0;its.forEach(function(it){if(it.ty==='Envoi')e+=it.n;else r+=it.n;});
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  window._hubAfter=its.filter(function(it){return it.ty!=='Retour';}).map(function(it){return it.lv;});
   var did=SA.did;
   queueOp({action:'add',d:d,did:did,items:its},function(){
     var ids=[];its.forEach(function(it){byPush(d,it);
@@ -2092,7 +2109,7 @@ function pPlus(){
   $('main').innerHTML=pendBox()+'<div class="menu">'+
     (isOwner()?rtdMenu():'')+
     (isOwner()?menuCard('stats','chart-column','Statistiques','Par livreur, par transport · non payé')+menuCard('tpl','clipboard-list','Template',(D.tpl||[]).length+' lignes'):'')+
-    menuCard('saisie','circle-plus','Saisie du jour','Envoi et retour en une fois')+menuCard('hist','list','Historique',nf((D.rows||[]).length)+' lignes dans le Sheet')+
+    menuCard('saisie','circle-plus','Saisie du jour','Envoi et retour en une fois')+'<div class="card tap" onclick="hubOpen()"><div class="av" style="background:var(--accSoft);color:var(--acc)">'+I('printer')+'</div><div class="info"><div class="name">Imprimer les Hubs</div><div class="sub">Étiquettes 100 × 100 des sacs · livreur, téléphone, ville</div></div><span style="color:var(--mut2);display:flex">'+I('chevron-right')+'</span></div>'+menuCard('hist','list','Historique',nf((D.rows||[]).length)+' lignes dans le Sheet')+
     (isOwner()?'<div class="card tap" onclick="openUsers()"><div class="av" style="background:var(--accSoft);color:var(--acc)">'+I('users')+'</div><div class="info"><div class="name">Comptes</div><div class="sub">Admin, équipe, bloquer, mot de passe</div></div><span style="color:var(--mut2);display:flex">'+I('chevron-right')+'</span></div>':'')+
     '</div><div class="foot"><button onclick="openNavEditor()">'+I('layers')+'Organiser la barre du bas</button></div>'+(isOwner()?'<div class="foot"><button onclick="openUrl(CFG.sheet||SHEET_URL)">'+I('link')+'Ouvrir le Google Sheet</button></div>':'')+'<div class="meta" style="justify-content:center;margin-top:14px"><span>'+syncLine()+'</span></div>';
   try{$('main').insertAdjacentHTML('beforeend',verBox());}catch(e){}
@@ -2988,6 +3005,228 @@ try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTh
 if(window.LOGO)$('logo').src=LOGO;
 load();renderNav();render();syncNow(false);phRestore();if(RMODE&&CFG.t)rtLoad(true);
 setInterval(function(){if(!$('mask').hidden)return;var m=document.querySelector('.meta span:last-child');if(m&&/Synchronisé/.test(m.textContent))m.innerHTML=syncLine();},60000);
+
+</script>
+<script>
+var HUB_LOGO="data:image/png;base64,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";
+/* ===== v6.7 : étiquettes Hub 100 × 100 (comme l'extension Scan Guard) — Android (Bluetooth) + iPhone ===== */
+var HUB_TELS=['0708988826','0708988825'];
+var HUB_DEF=[{nom:'AMADEX',tel:'0663483382',ville:'ASFI'},{nom:'SAMAD',tel:'0705919890',ville:'MARRAKECH'},{nom:'PALEXPRESS',tel:'0658048561',ville:'EL JADIDA'},
+  {nom:'RUSHLIV',tel:'0660614321',ville:'CASA'},{nom:'YFD',tel:'0705919890',ville:'RABAT'},{nom:'META',tel:'0708202121',ville:'FES'},{nom:'OSCARIO',tel:'0630956566',ville:'TANGER'},
+  {nom:'DELEXPRESS',tel:'0700157103',ville:'OUJDA'},{nom:'ZHOUR MELALIYA',tel:'0654755622',ville:'BENI MELLAL'},{nom:'SALAH',tel:'0660614321',ville:'OUARZAZATE'},
+  {nom:'YATHRIB',tel:'0671785885',ville:'ERRACHIDIA'},{nom:'YASSINE',tel:'0601546704',ville:'TAROUDANT'},{nom:'AYOUB',tel:'0708988802',ville:'HOUARA'},{nom:'ABDERAHIM',tel:'0605922827',ville:'AIT AMIRA'}];
+var HUB_MODELS=[['bandeau','2 · Bandeau noir'],['classique','1 · Classique'],['cadre','3 · Cadre pro'],['ville','4 · Ville en grand'],['double','5 · Double bandeau'],['colis','6 · Étiquette colis'],['cote','7 · Bande sur le côté']];
+function hubLs(k,d){try{var v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v;}catch(e){return d;}}
+function hubLsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+var HUB={list:hubLs('hub_list',null)||HUB_DEF.slice(),model:hubLs('hub_model','bandeau'),num:hubLs('hub_num',true),auto:hubLs('hub_auto',true),q:{},ed:-1,then:null};
+function hubSave(){hubLsSet('hub_list',HUB.list);hubLsSet('hub_model',HUB.model);hubLsSet('hub_num',HUB.num);hubLsSet('hub_auto',HUB.auto);}
+function hubKey(s){return String(s||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Z0-9]/g,'');}
+/* livreur de l'app (« Meta Fes ») → son Hub (META / FES) : nom, sinon ville */
+function hubOf(lv){
+  var k=hubKey(lv);if(!k)return -1;var best=-1,score=0;
+  HUB.list.forEach(function(h,i){var n=hubKey(h.nom),v=hubKey(h.ville),v5=v.slice(0,Math.max(4,v.length-1)),s=0;
+    if(n.length>=3&&k.indexOf(n)>=0)s+=2;if(v.length>=4&&(k.indexOf(v)>=0||k.indexOf(v5)>=0))s+=1;if(s>score){score=s;best=i;}});
+  return best;
+}
+
+/* ---------- dessin (canvas 800 × 800 = 100 × 100 mm, 8 px/mm, noir & blanc) ---------- */
+var HUB_S=8,HUB_F='"Arial Black","Arial Bold","Helvetica Neue",Arial,Roboto,sans-serif',HUB_F2='Arial,"Helvetica Neue",Roboto,sans-serif';
+var HUB_PH=new Path2D('M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z');
+var HUB_PN=new Path2D('M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z');
+var HUB_IMG=new Image();HUB_IMG.src=HUB_LOGO;
+function hubDraw(h,k,n,model){
+  var S=HUB_S,cv=document.createElement('canvas');cv.width=100*S;cv.height=100*S;var x=cv.getContext('2d');
+  var mm=function(v){return v*S;},pt=function(p){return p*0.3528*S;};
+  var nb=HUB.num&&k?k+'/'+n:'';
+  x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.textBaseline='middle';
+  function font(sz,w,f){return (w||900)+' '+sz+'px '+(f||HUB_F);}
+  function fit(t,maxW,sz,w,f,min){x.font=font(sz,w,f);while(sz>(min||mm(3.5))&&x.measureText(t).width>maxW){sz-=1;x.font=font(sz,w,f);}return sz;}
+  function txt(t,cx,cy,maxW,sz,col,al,w,f){t=String(t||'');fit(t,maxW,sz,w,f);x.fillStyle=col||'#000';x.textAlign=al||'center';x.fillText(t,cx,cy);return x.measureText(t).width;}
+  function rect(a,b,c,d,col){x.fillStyle=col||'#000';x.fillRect(mm(a),mm(b),mm(c),mm(d));}
+  function rr(a,b,c,d,r,col,stroke,lw){x.beginPath();if(x.roundRect)x.roundRect(mm(a),mm(b),mm(c),mm(d),mm(r));else x.rect(mm(a),mm(b),mm(c),mm(d));if(stroke){x.lineWidth=mm(lw||.6);x.strokeStyle=col||'#000';x.stroke();}else{x.fillStyle=col||'#000';x.fill();}}
+  function line(a,b,c,d,lw){x.beginPath();x.moveTo(mm(a),mm(b));x.lineTo(mm(c),mm(d));x.lineWidth=mm(lw||.6);x.strokeStyle='#000';x.stroke();}
+  function icon(p,cx,cy,sz,col){x.save();x.translate(cx-sz/2,cy-sz/2);x.scale(sz/24,sz/24);x.fillStyle=col||'#000';x.fill(p);x.restore();}
+  /* logo + « SONICOD » ; inv = sur fond noir (logo dans un carré blanc) ; retourne la largeur */
+  function logo(cx,cy,imgMm,fpt,inv,al){
+    var im=mm(imgMm),g=mm(imgMm*0.25),f=pt(fpt);x.font=font(f);var tw=x.measureText('SONICOD').width,W=im+g+tw;
+    var x0=al==='left'?cx:cx-W/2;
+    if(inv){rr((x0-mm(.6))/S,(cy-im/2-mm(.6))/S,(im+mm(1.2))/S,(im+mm(1.2))/S,1.8,'#fff');}
+    try{if(HUB_IMG.complete&&HUB_IMG.naturalWidth)x.drawImage(HUB_IMG,x0,cy-im/2,im,im);}catch(e){}
+    x.fillStyle=inv?'#fff':'#000';x.textAlign='left';x.font=font(f);x.fillText('SONICOD',x0+im+g,cy+f*0.04);return W;
+  }
+  function nbox(cx,cy,fpt,inv){if(!nb)return;var f=pt(fpt);x.font=font(f);var w=Math.max(mm(12),x.measureText(nb).width+mm(4.5)),hh=f*1.15+mm(1.6);
+    rr((cx-w/2)/S,(cy-hh/2)/S,w/S,hh/S,2.5,inv?'#fff':'#000',true,.7);x.fillStyle=inv?'#fff':'#000';x.textAlign='center';x.fillText(nb,cx,cy+f*0.04);return w;}
+  function tels(cx,cy,smallPt,telPt,col,gapMm,f2w){ /* « AGENCE SONICOD  0708…  0708… » sur une ligne */
+    var a='AGENCE SONICOD',fs=pt(smallPt),ft=pt(telPt),g=mm(gapMm||3);
+    var meas=function(z){x.font=font(fs*z,900,HUB_F2);var w=x.measureText(a).width;x.font=font(ft*z,f2w||800,HUB_F2);HUB_TELS.forEach(function(t){w+=g*z+x.measureText(t).width;});return w;};
+    var z=1;while(z>.55&&meas(z)>mm(92))z-=.05;var W=meas(z),xx=cx-W/2;
+    x.fillStyle=col||'#000';x.textAlign='left';x.font=font(fs*z,900,HUB_F2);x.fillText(a,xx,cy);xx+=x.measureText(a).width;
+    x.font=font(ft*z,f2w||800,HUB_F2);HUB_TELS.forEach(function(t){xx+=g*z;x.fillText(t,xx,cy);xx+=x.measureText(t).width;});
+  }
+  function telsCol(cx,cy,smallPt,telPt,col){ /* AGENCE SONICOD / tel / tel en colonne */
+    var fs=pt(smallPt),ft=pt(telPt),lh=ft*1.25;x.fillStyle=col||'#000';x.textAlign='center';
+    x.font=font(fs,900,HUB_F2);x.fillText('AGENCE SONICOD',cx,cy-lh);x.font=font(ft,700,HUB_F2);x.fillText(HUB_TELS[0],cx,cy);x.fillText(HUB_TELS[1],cx,cy+lh);
+  }
+  function telLine(t,cx,cy,maxW,fpt,icMm,al){ /* téléphone avec l'icône */
+    var ic=mm(icMm),g=mm(2),f=fit(t,maxW-ic-g,pt(fpt));x.font=font(f);var w=x.measureText(t).width,W=ic+g+w,x0=al==='left'?cx:cx-W/2;
+    icon(HUB_PH,x0+ic/2,cy,ic);x.fillStyle='#000';x.textAlign='left';x.fillText(t,x0+ic+g,cy+f*0.04);
+  }
+  var M=model||HUB.model,nom=String(h.nom||'').toUpperCase(),tel=String(h.tel||''),vil=String(h.ville||'').toUpperCase();
+  switch(M){
+    case 'bandeau':{
+      rect(0,0,100,15);
+      if(nb){logo(mm(5),mm(7.5),10,22,true,'left');nbox(mm(95)-mm(8),mm(7.5),18,true);}else logo(mm(50),mm(7.5),10,22,true);
+      txt(nom,mm(50),mm(29),mm(90),pt(44));
+      telLine(tel,mm(50),mm(48),mm(90),33,9.5);
+      var f=fit(vil,mm(82),pt(40));x.font=font(f);var w=Math.min(mm(90),x.measureText(vil).width+mm(8)),hh=f*1.05+mm(2);
+      rr((mm(50)-w/2)/S,(mm(68)-hh/2)/S,w/S,hh/S,3,'#000');txt(vil,mm(50),mm(68)+f*0.04,mm(82),f,'#fff');
+      line(0,88.4,100,88.4,.6);tels(mm(50),mm(92.2),8,12,'#000',3);
+      break;}
+    case 'cadre':{
+      rr(2.5,2.5,95,95,4,'#000',true,1);
+      x.save();x.beginPath();if(x.roundRect)x.roundRect(mm(3),mm(3),mm(94),mm(94),mm(3.5));else x.rect(mm(3),mm(3),mm(94),mm(94));x.clip();
+      x.font=font(pt(8),800,HUB_F2);x.fillStyle='#000';x.textAlign='left';
+      x.fillText('LIVREUR',mm(6.5),mm(8));txt(nom,mm(6.5),mm(18),mm(87),pt(36),'#000','left');line(6.5,26,93.5,26,.5);
+      x.font=font(pt(8),800,HUB_F2);x.fillStyle='#000';x.textAlign='left';x.fillText('TÉLÉPHONE',mm(6.5),mm(32));txt(tel,mm(6.5),mm(41),mm(87),pt(28),'#000','left');
+      x.font=font(pt(8),800,HUB_F2);x.fillStyle='#000';x.textAlign='left';x.fillText('VILLE',mm(6.5),mm(52));txt(vil,mm(6.5),mm(63),mm(87),pt(34),'#000','left');
+      rect(0,78,100,20);x.restore();
+      logo(mm(6),mm(87.5),7.5,15,true,'left');telsCol(nb?mm(56):mm(68),mm(87.5),6.5,8,'#fff');if(nb)nbox(mm(85),mm(87.5),16,true);
+      break;}
+    case 'ville':{
+      rect(0,0,100,30);
+      var f2=fit(vil,mm(80),pt(42));x.font=font(f2);var vw=x.measureText(vil).width,ic=mm(11),W2=ic+mm(2)+vw,x0=mm(50)-W2/2;
+      icon(HUB_PN,x0+ic/2,mm(15),ic,'#fff');x.fillStyle='#fff';x.textAlign='left';x.fillText(vil,x0+ic+mm(2),mm(15)+f2*0.04);
+      txt(nom,mm(50),mm(45),mm(90),pt(32));telLine(tel,mm(50),mm(64),mm(90),24,7.5);
+      line(0,80,100,80,.6);logo(mm(4),mm(90),9,16,false,'left');telsCol(nb?mm(62):mm(76),mm(90),6.5,8.5,'#000');if(nb)nbox(mm(88),mm(90),18,false);
+      break;}
+    case 'double':{
+      rect(0,0,100,26);txt(vil,mm(50),mm(13)+pt(46)*0.04,mm(94),pt(46),'#fff');
+      txt(nom,mm(50),mm(43),mm(90),pt(42));telLine(tel,mm(50),mm(65),mm(90),32,9);
+      rect(0,84,100,16);logo(mm(4),mm(92),9,19,true,'left');telsCol(nb?mm(64):mm(78),mm(92),6.5,10,'#fff');if(nb)nbox(mm(89),mm(92),16,true);
+      break;}
+    case 'colis':{
+      var rows=[[2,13],[13,40.5],[40.5,60.7],[60.7,80.9],[80.9,98]];
+      rows.forEach(function(r,i){if(i===1)rect(2,r[0],96,r[1]-r[0]);rr(2,r[0],96,r[1]-r[0],0,'#000',true,.6);});
+      logo(mm(5),mm(7.5),8,18,false,'left');
+      var tg=nb||'HUB',ft2=pt(15);x.font=font(ft2);var tw2=x.measureText(tg).width+mm(7);rr((mm(95)-tw2)/S,3.8,tw2/S,7.4,1.5,'#000');txt(tg,mm(95)-tw2/2,mm(7.5),tw2,ft2,'#fff');
+      var cap=function(t,y,c){x.font=font(pt(7),900,HUB_F2);x.fillStyle=c||'#000';x.textAlign='left';x.fillText(t,mm(5),y);};
+      cap('VILLE',mm(17.5),'#fff');txt(vil,mm(5),mm(30),mm(90),pt(42),'#fff','left');
+      cap('LIVREUR',mm(44.5));txt(nom,mm(5),mm(53),mm(90),pt(32),'#000','left');
+      cap('TÉLÉPHONE',mm(64.7));txt(tel,mm(5),mm(73),mm(90),pt(28),'#000','left');
+      tels(mm(50),mm(89.5),7.5,11,'#000',4);
+      break;}
+    case 'cote':{
+      rect(0,0,17,100);
+      rr(3,28,11,11,2,'#fff');try{if(HUB_IMG.complete&&HUB_IMG.naturalWidth)x.drawImage(HUB_IMG,mm(3.6),mm(28.6),mm(9.8),mm(9.8));}catch(e){}
+      x.save();x.translate(mm(8.5),mm(68));x.rotate(-Math.PI/2);x.font=font(pt(24));x.fillStyle='#fff';x.textAlign='center';x.fillText('SONICOD',0,pt(24)*0.04);x.restore();
+      txt(nom,mm(20),mm(17),mm(77),pt(38),'#000','left');telLine(tel,mm(20),mm(39),mm(77),28,8,'left');
+      var f3=fit(vil,mm(77)-mm(10),pt(36));icon(HUB_PN,mm(24),mm(61),mm(8));txt(vil,mm(30),mm(61)+f3*0.04,mm(67),f3,'#000','left');
+      line(17,78,100,78,.5);x.font=font(pt(7.5),900,HUB_F2);x.fillStyle='#000';x.textAlign='left';x.fillText('AGENCE SONICOD',mm(20),mm(82.5));
+      x.font=font(pt(11),800,HUB_F2);x.fillText(HUB_TELS[0],mm(20),mm(90));x.fillText(HUB_TELS[1],mm(20)+x.measureText(HUB_TELS[0]).width+mm(4),mm(90));if(nb)nbox(mm(89),mm(88),16,false);
+      break;}
+    default:{ /* classique : exactement le PDF */
+      txt(nom,mm(50),mm(15),mm(90),pt(34));txt(tel,mm(50),mm(38),mm(90),pt(34));txt(vil,mm(50),mm(61),mm(90),pt(34));
+      line(0,74.5,100,74.5,.35);line(0,81,100,81,.35);
+      x.font=font(pt(11),800,HUB_F2);var tw3=x.measureText(HUB_TELS[0]).width;x.fillStyle='#000';x.textAlign='center';x.fillText(HUB_TELS[0],mm(50)-tw3/2-mm(4),mm(77.8));x.fillText(HUB_TELS[1],mm(50)+tw3/2+mm(4),mm(77.8));
+      if(nb){logo(mm(5),mm(90),14,23,false,'left');nbox(mm(86),mm(90),20,false);}else logo(mm(50),mm(90),14,23,false);
+    }
+  }
+  return cv;
+}
+
+/* ---------- la liste à imprimer ---------- */
+function hubJobs(){var J=[];HUB.list.forEach(function(h,i){var c=HUB.q[i]||0;for(var k=1;k<=c;k++)J.push({h:h,k:k,n:c});});return J;}
+function hubTotal(){var t=0;for(var i in HUB.q)t+=HUB.q[i]||0;return t;}
+/* ouvrir : les livreurs « Envoi » du jour (ou ceux qu'on vient d'enregistrer) déjà cochés */
+function hubOpen(pre,then){
+  HUB.q={};HUB.ed=-1;HUB.pv=null;HUB.then=then||null;
+  var L=pre||[];
+  if(!L.length){var d=typeof saDate==='function'?saDate():'';(D.rows||[]).forEach(function(x){if(x.d===d&&x.ty!=='Retour')L.push(x.lv);});}
+  L.forEach(function(lv){var i=hubOf(lv);if(i>=0)HUB.q[i]=HUB.q[i]||1;});
+  hubSheet();
+}
+function hubSheet(){
+  var t=hubTotal(),bt=btHas(),c=bt?btCfg():null;
+  var h='<h2>'+I('printer')+'Imprimer les Hubs <small style="opacity:.6;font-weight:500">100 × 100</small></h2>'+
+   '<div class="hubtop"><img id="hubPv" alt=""><div style="flex:1;min-width:0"><div class="tkl" style="margin-top:0">Modèle</div><select id="hubM" onchange="HUB.model=this.value;hubSave();hubPv()">'+
+   HUB_MODELS.map(function(m){return '<option value="'+m[0]+'"'+(HUB.model===m[0]?' selected':'')+'>'+m[1]+'</option>';}).join('')+'</select>'+
+   '<label class="hubnum"><input type="checkbox"'+(HUB.num?' checked':'')+' onchange="HUB.num=this.checked;hubSave();hubPv()"> Numéroter les sacs (1/3, 2/3…)</label></div></div>'+
+   '<div class="tkl">Livreurs · nombre de sacs</div><div class="panel tkls" id="hubLs" style="max-height:44vh">'+hubRows()+'</div>'+
+   '<div class="hubx"><div class="tkl" id="hubXT">'+(HUB.ed>=0?'Modifier le Hub':'Nouveau Hub (même design)')+'</div><div class="hubad">'+
+   '<input id="hubN" placeholder="LIVREUR" autocomplete="off"><input id="hubT" placeholder="TÉLÉPHONE" inputmode="tel" autocomplete="off"><input id="hubV" placeholder="VILLE" autocomplete="off">'+
+   '<button class="chip on" onclick="hubAdd()">'+I(HUB.ed>=0?'check':'plus')+'</button></div></div>'+
+   (bt?'<div class="btrow">'+I('printer')+'<span>'+(c.a?'<b>'+esc(c.n)+'</b>':'Aucune imprimante choisie')+'</span><button class="chip" onclick="btPick(hubSheet)">'+(c.a?'Changer':'Choisir')+'</button></div>':'')+
+   '<button class="btn" id="hubGo" onclick="hubPrint()"'+(t?'':' disabled')+'>'+I('printer')+(t?'Imprimer '+t+' étiquette'+(t>1?'s':''):'Rien de coché')+'</button>'+
+   (bt?'':'<button class="btn ghost" onclick="hubShare()"'+(t?'':' disabled')+'>'+I('send')+'Partager (app de l’imprimante)</button>')+
+   '<button class="btn ghost" onclick="hubClose()">'+(HUB.then?'Continuer':'Fermer')+'</button>'+
+   '<label class="hubnum" style="justify-content:center;margin-top:8px"><input type="checkbox"'+(HUB.auto?' checked':'')+' onchange="HUB.auto=this.checked;hubSave()"> Ouvrir après chaque « Enregistrer »</label>';
+  openSheetUI(h);hubPv();
+}
+function hubRows(){
+  if(!HUB.list.length)return '<div class="help">Aucun Hub · ajoutez-en un en bas.</div>';
+  return HUB.list.map(function(h,i){var c=HUB.q[i]||0;
+    return '<div class="hubr'+(c?' on':'')+'"><label><input type="checkbox"'+(c?' checked':'')+' onchange="hubTick('+i+',this.checked)"><span><b>'+esc(h.nom)+'</b><small>'+esc(h.ville)+' · '+esc(h.tel)+'</small></span></label>'+
+      '<button class="hubi" onclick="hubEdit('+i+')">'+I('pencil')+'</button>'+
+      '<div class="hubq"><button onclick="hubAdj('+i+',-1)">'+I('minus')+'</button><b>'+c+'</b><button onclick="hubAdj('+i+',1)">'+I('plus')+'</button></div></div>';}).join('');
+}
+function hubRefresh(){var l=$('hubLs');if(!l)return;var st=l.scrollTop;l.innerHTML=hubRows();l.scrollTop=st;var t=hubTotal(),g=$('hubGo');
+  if(g){g.disabled=!t;g.innerHTML=I('printer')+(t?'Imprimer '+t+' étiquette'+(t>1?'s':''):'Rien de coché');}
+  var s=document.querySelectorAll('#sheet .btn.ghost');if(s.length>1)s[0].disabled=!t;hubPv();}
+function hubTick(i,on){HUB.q[i]=on?Math.max(1,HUB.q[i]||1):0;HUB.pv=i;hubRefresh();}
+function hubAdj(i,d){HUB.q[i]=Math.max(0,Math.min(50,(HUB.q[i]||0)+d));HUB.pv=i;hubRefresh();try{if(A&&A.vibrate)A.vibrate(15);}catch(e){}}
+function hubPv(){var im=$('hubPv');if(!im)return;var i=HUB.pv!=null&&HUB.list[HUB.pv]?HUB.pv:-1;
+  if(i<0)for(var k in HUB.q)if(HUB.q[k]){i=+k;break;}
+  var h=HUB.list[i]||HUB.list[0]||{nom:'LIVREUR',tel:'0600000000',ville:'VILLE'},n=Math.max(2,HUB.q[i]||0);
+  var go=function(){im.src=hubDraw(h,1,n).toDataURL('image/png');};if(HUB_IMG.complete)go();else HUB_IMG.onload=go;}
+function hubEdit(i){var h=HUB.list[i];HUB.ed=i;$('hubN').value=h.nom;$('hubT').value=h.tel;$('hubV').value=h.ville;$('hubXT').innerHTML='Modifier le Hub · <a href="#" onclick="hubDel();return false" style="color:#ef4444">supprimer</a>';$('hubN').focus();}
+function hubDel(){var i=HUB.ed;if(i<0)return;if(!confirm('Supprimer le Hub '+HUB.list[i].nom+' ?'))return;HUB.list.splice(i,1);var q={};for(var k in HUB.q){k=+k;if(k<i)q[k]=HUB.q[k];else if(k>i)q[k-1]=HUB.q[k];}HUB.q=q;HUB.ed=-1;HUB.pv=null;hubSave();hubSheet();}
+function hubAdd(){
+  var h={nom:$('hubN').value.trim().toUpperCase(),tel:$('hubT').value.replace(/\s/g,''),ville:$('hubV').value.trim().toUpperCase()};
+  if(!h.nom||!h.ville){toast(I('triangle-alert')+'Livreur et ville obligatoires');return;}
+  if(HUB.ed>=0){HUB.list[HUB.ed]=h;HUB.pv=HUB.ed;}else{HUB.list.push(h);HUB.q[HUB.list.length-1]=1;HUB.pv=HUB.list.length-1;}
+  HUB.ed=-1;hubSave();hubSheet();setTimeout(function(){var l=$('hubLs');if(l&&HUB.pv===HUB.list.length-1)l.scrollTop=l.scrollHeight;},50);
+}
+/* imprimer : Android = Bluetooth direct (une étiquette après l'autre) ; iPhone = impression (AirPrint) */
+function hubPrint(){
+  var J=hubJobs();if(!J.length)return;
+  if(btHas()){
+    var c=btCfg();if(!c.a){btPick(hubPrint);return;}
+    var g=$('hubGo'),i=0,ok=0;
+    var next=function(){
+      if(i>=J.length){if(g){g.disabled=false;g.innerHTML=I('check')+'Imprimé '+ok+' / '+J.length;}toast(I('check')+ok+' étiquette'+(ok>1?'s':'')+' Hub imprimée'+(ok>1?'s':''));return;}
+      var j=J[i++];if(g){g.disabled=true;g.innerHTML=I('hourglass')+'Impression '+i+' / '+J.length+'…';}
+      var im=new Image();im.onload=function(){var b64;try{b64=btBytes(im,100,c);}catch(e){toast(I('circle-x')+'Erreur image');return;}
+        window._hubCb=function(s,msg){if(s){ok++;setTimeout(next,350);}else{if(g){g.disabled=false;g.innerHTML=I('printer')+'Réessayer';}
+          toast(I('circle-x')+esc(msg==='connexion'?'Imprimante introuvable : allumez-la et rapprochez-la du téléphone':msg));}};
+        try{A.btSend(c.a,b64,'_hubCb');}catch(e){toast(I('circle-x')+esc(String(e)));}};
+      im.src=hubDraw(j.h,j.k,j.n).toDataURL('image/png');
+    };
+    next();return;
+  }
+  /* iPhone / navigateur : page d'impression 100 × 100 */
+  var box=document.getElementById('hubPrintBox');if(!box){box=document.createElement('div');box.id='hubPrintBox';document.body.appendChild(box);}
+  box.innerHTML=J.map(function(j){return '<img src="'+hubDraw(j.h,j.k,j.n).toDataURL('image/png')+'">';}).join('');
+  var st=document.getElementById('hubPrintCss');if(!st){st=document.createElement('style');st.id='hubPrintCss';document.head.appendChild(st);}
+  st.textContent='#hubPrintBox{display:none}@media print{@page{size:100mm 100mm;margin:0}body>*:not(#hubPrintBox){display:none!important}#hubPrintBox{display:block!important}#hubPrintBox img{display:block;width:100mm;height:100mm;page-break-after:always;break-after:page}}';
+  setTimeout(function(){try{window.print();}catch(e){hubShare();}},250);
+}
+function hubShare(){
+  var J=hubJobs();if(!J.length)return;
+  try{var F=J.map(function(j,i){var u=hubDraw(j.h,j.k,j.n).toDataURL('image/png'),b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(var k=0;k<b.length;k++)a[k]=b.charCodeAt(k);
+      return new File([a],'hub-'+hubKey(j.h.nom).toLowerCase()+'-'+j.k+'.png',{type:'image/png'});});
+    if(navigator.canShare&&navigator.canShare({files:F})){navigator.share({files:F}).catch(function(){});return;}
+  }catch(e){}
+  toast(I('circle-x')+'Partage non disponible sur cet appareil');
+}
+
+function hubClose(){var t=HUB.then;HUB.then=null;closeSheet();if(t)setTimeout(t,300);}
+/* après « Enregistrer » : d'abord les Hubs (livreurs Envoi cochés), puis la suite normale (photos WhatsApp) */
+(function(){
+  if(typeof shAfterSave!=='function'||window.SONI_RET)return;
+  var sh0=shAfterSave;
+  shAfterSave=function(){var L=window._hubAfter||[];window._hubAfter=null;
+    if(L.length&&HUB.auto&&$('mask').hidden)hubOpen(L,sh0);else sh0();};
+})();
 
 </script>
 </body>
