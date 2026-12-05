@@ -1232,6 +1232,7 @@ function tkDrawUI(){
   window._tk=sel.length?tkDraw(TK.d,TK.ty,sel,TK.noTr):'';
   $('tkBox').innerHTML=(sel.length?'<img class="tkimg" src="'+window._tk+'" alt="ticket">':'<div class="empty" style="padding:16px">Cochez au moins un livreur</div>')+
     '<div class="help">'+I('printer')+'<span>'+(btHas()?'Le ticket part directement à l’imprimante Bluetooth.':'Mettez la <b>même taille</b> ici et dans l’application de l’imprimante.')+'</span></div><button class="btn" onclick="'+(btHas()?'tkBt()':'tkSend()')+'"'+(sel.length?'':' disabled')+'>'+I('printer')+'Imprimer</button>'+
+    '<button class="btn ghost" onclick="hubOpen(null,tkPrintBack)">'+I('package')+'Imprimer les Hubs (sacs)</button>'+
     (btHas()?'<div class="status" id="tkSt"></div><div class="btrow">'+I('printer')+'<span>'+(btCfg().a?'Imprimante : <b>'+esc(btCfg().n)+'</b>':'Aucune imprimante choisie')+'</span><button class="chip" onclick="btPick(tkPrintBack)">'+(btCfg().a?'Changer':'Choisir')+'</button></div>':'')+
     '<button class="btn wa" onclick="tkWa()"'+(sel.length?'':' disabled')+'>'+I('send')+'Envoyer sur WhatsApp</button>'+
     '<div class="tkdl"><button class="btn ghost" onclick="tkSave(\'pdf\')"'+(sel.length?'':' disabled')+'>'+I('download')+'Télécharger PDF</button><button class="btn ghost" onclick="tkSave(\'jpg\')"'+(sel.length?'':' disabled')+'>'+I('download')+'Télécharger image</button></div>'+
@@ -1595,7 +1596,6 @@ function saveSaisie(o){
   PHS.miss=phMissing();
   var e=0,r=0;its.forEach(function(it){if(it.ty==='Envoi')e+=it.n;else r+=it.n;});
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
-  window._hubAfter=its.filter(function(it){return it.ty!=='Retour';}).map(function(it){return it.lv;});
   var did=SA.did;
   queueOp({action:'add',d:d,did:did,items:its},function(){
     var ids=[];its.forEach(function(it){byPush(d,it);
@@ -3140,9 +3140,7 @@ function hubTotal(){var t=0;for(var i in HUB.q)t+=HUB.q[i]||0;return t;}
 /* ouvrir : les livreurs « Envoi » du jour (ou ceux qu'on vient d'enregistrer) déjà cochés */
 function hubOpen(pre,then){
   HUB.q={};HUB.ed=-1;HUB.pv=null;HUB.then=then||null;
-  var L=pre||[];
-  if(!L.length){var d=typeof saDate==='function'?saDate():'';(D.rows||[]).forEach(function(x){if(x.d===d&&x.ty!=='Retour')L.push(x.lv);});}
-  L.forEach(function(lv){var i=hubOf(lv);if(i>=0)HUB.q[i]=HUB.q[i]||1;});
+  (pre||[]).forEach(function(lv){var i=hubOf(lv);if(i>=0)HUB.q[i]=HUB.q[i]||1;});
   hubSheet();
 }
 function hubSheet(){
@@ -3158,8 +3156,8 @@ function hubSheet(){
    (bt?'<div class="btrow">'+I('printer')+'<span>'+(c.a?'<b>'+esc(c.n)+'</b>':'Aucune imprimante choisie')+'</span><button class="chip" onclick="btPick(hubSheet)">'+(c.a?'Changer':'Choisir')+'</button></div>':'')+
    '<button class="btn" id="hubGo" onclick="hubPrint()"'+(t?'':' disabled')+'>'+I('printer')+(t?'Imprimer '+t+' étiquette'+(t>1?'s':''):'Rien de coché')+'</button>'+
    (bt?'':'<button class="btn ghost" onclick="hubShare()"'+(t?'':' disabled')+'>'+I('send')+'Partager (app de l’imprimante)</button>')+
-   '<button class="btn ghost" onclick="hubClose()">'+(HUB.then?'Continuer':'Fermer')+'</button>'+
-   '<label class="hubnum" style="justify-content:center;margin-top:8px"><input type="checkbox"'+(HUB.auto?' checked':'')+' onchange="HUB.auto=this.checked;hubSave()"> Ouvrir après chaque « Enregistrer »</label>';
+   '<button class="btn ghost" onclick="hubClose()">'+(HUB.then?'Retour au ticket':'Fermer')+'</button>'+
+''
   openSheetUI(h);hubPv();
 }
 function hubRows(){
@@ -3220,13 +3218,7 @@ function hubShare(){
 }
 
 function hubClose(){var t=HUB.then;HUB.then=null;closeSheet();if(t)setTimeout(t,300);}
-/* après « Enregistrer » : d'abord les Hubs (livreurs Envoi cochés), puis la suite normale (photos WhatsApp) */
-(function(){
-  if(typeof shAfterSave!=='function'||window.SONI_RET)return;
-  var sh0=shAfterSave;
-  shAfterSave=function(){var L=window._hubAfter||[];window._hubAfter=null;
-    if(L.length&&HUB.auto&&$('mask').hidden)hubOpen(L,sh0);else sh0();};
-})();
+
 
 </script>
 </body>
