@@ -3017,8 +3017,8 @@ var HUB_DEF=[{nom:'AMADEX',tel:'0663483382',ville:'ASFI'},{nom:'SAMAD',tel:'0705
 var HUB_MODELS=[['bandeau','2 · Bandeau noir'],['classique','1 · Classique'],['cadre','3 · Cadre pro'],['ville','4 · Ville en grand'],['double','5 · Double bandeau'],['colis','6 · Étiquette colis'],['cote','7 · Bande sur le côté']];
 function hubLs(k,d){try{var v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v;}catch(e){return d;}}
 function hubLsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
-var HUB={list:hubLs('hub_list',null)||HUB_DEF.slice(),model:hubLs('hub_model','bandeau'),num:hubLs('hub_num',true),auto:hubLs('hub_auto',true),q:{},ed:-1,then:null};
-function hubSave(){hubLsSet('hub_list',HUB.list);hubLsSet('hub_model',HUB.model);hubLsSet('hub_num',HUB.num);hubLsSet('hub_auto',HUB.auto);}
+var HUB={list:hubLs('hub_list',null)||HUB_DEF.slice(),model:hubLs('hub_model','bandeau'),num:hubLs('hub_num',true),auto:hubLs('hub_auto',true),light:hubLs('hub_light',true),q:{},ed:-1,then:null};
+function hubSave(){hubLsSet('hub_list',HUB.list);hubLsSet('hub_model',HUB.model);hubLsSet('hub_num',HUB.num);hubLsSet('hub_auto',HUB.auto);hubLsSet('hub_light',HUB.light);}
 function hubKey(s){return String(s||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Z0-9]/g,'');}
 /* livreur de l'app (« Meta Fes ») → son Hub (META / FES) : nom, sinon ville */
 function hubOf(lv){
@@ -3036,25 +3036,26 @@ var HUB_IMG=new Image();HUB_IMG.src=HUB_LOGO;
 function hubDraw(h,k,n,model){
   var S=HUB_S,cv=document.createElement('canvas');cv.width=100*S;cv.height=100*S;var x=cv.getContext('2d');
   var mm=function(v){return v*S;},pt=function(p){return p*0.3528*S;};
-  var nb=HUB.num&&k?k+'/'+n:'';
-  x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.textBaseline='middle';
+  var nb=HUB.num&&k?k+'/'+n:'',L=!!HUB.light;
+  function C(c){return L&&c==='#fff'?'#000':c;}
+  x.fillStyle='#ffffff';x.fillRect(0,0,cv.width,cv.height);x.textBaseline='middle';
   function font(sz,w,f){return (w||900)+' '+sz+'px '+(f||HUB_F);}
   function fit(t,maxW,sz,w,f,min){x.font=font(sz,w,f);while(sz>(min||mm(3.5))&&x.measureText(t).width>maxW){sz-=1;x.font=font(sz,w,f);}return sz;}
   function txt(t,cx,cy,maxW,sz,col,al,w,f){t=String(t||'');fit(t,maxW,sz,w,f);x.fillStyle=col||'#000';x.textAlign=al||'center';x.fillText(t,cx,cy);return x.measureText(t).width;}
-  function rect(a,b,c,d,col){x.fillStyle=col||'#000';x.fillRect(mm(a),mm(b),mm(c),mm(d));}
-  function rr(a,b,c,d,r,col,stroke,lw){x.beginPath();if(x.roundRect)x.roundRect(mm(a),mm(b),mm(c),mm(d),mm(r));else x.rect(mm(a),mm(b),mm(c),mm(d));if(stroke){x.lineWidth=mm(lw||.6);x.strokeStyle=col||'#000';x.stroke();}else{x.fillStyle=col||'#000';x.fill();}}
+  function rect(a,b,c,d,col){if(L&&(!col||col==='#000')){x.lineWidth=mm(.8);x.strokeStyle='#000';x.strokeRect(mm(a)+mm(.4),mm(b)+mm(.4),mm(c)-mm(.8),mm(d)-mm(.8));return;}x.fillStyle=col||'#000';x.fillRect(mm(a),mm(b),mm(c),mm(d));}
+  function rr(a,b,c,d,r,col,stroke,lw){x.beginPath();if(x.roundRect)x.roundRect(mm(a),mm(b),mm(c),mm(d),mm(r));else x.rect(mm(a),mm(b),mm(c),mm(d));if(!stroke&&L&&(!col||col==='#000')){stroke=true;lw=.8;}if(stroke){x.lineWidth=mm(lw||.6);x.strokeStyle=col==='#FFF'?'#fff':(col||'#000');x.stroke();}else{x.fillStyle=col==='#FFF'?'#fff':(col||'#000');x.fill();}}
   function line(a,b,c,d,lw){x.beginPath();x.moveTo(mm(a),mm(b));x.lineTo(mm(c),mm(d));x.lineWidth=mm(lw||.6);x.strokeStyle='#000';x.stroke();}
   function icon(p,cx,cy,sz,col){x.save();x.translate(cx-sz/2,cy-sz/2);x.scale(sz/24,sz/24);x.fillStyle=col||'#000';x.fill(p);x.restore();}
   /* logo + « SONICOD » ; inv = sur fond noir (logo dans un carré blanc) ; retourne la largeur */
-  function logo(cx,cy,imgMm,fpt,inv,al){
+  function logo(cx,cy,imgMm,fpt,inv,al){if(L)inv=false;
     var im=mm(imgMm),g=mm(imgMm*0.25),f=pt(fpt);x.font=font(f);var tw=x.measureText('SONICOD').width,W=im+g+tw;
     var x0=al==='left'?cx:cx-W/2;
-    if(inv){rr((x0-mm(.6))/S,(cy-im/2-mm(.6))/S,(im+mm(1.2))/S,(im+mm(1.2))/S,1.8,'#fff');}
+    if(inv){rr((x0-mm(.6))/S,(cy-im/2-mm(.6))/S,(im+mm(1.2))/S,(im+mm(1.2))/S,1.8,'#FFF');}
     try{if(HUB_IMG.complete&&HUB_IMG.naturalWidth)x.drawImage(HUB_IMG,x0,cy-im/2,im,im);}catch(e){}
-    x.fillStyle=inv?'#fff':'#000';x.textAlign='left';x.font=font(f);x.fillText('SONICOD',x0+im+g,cy+f*0.04);return W;
+    x.fillStyle=inv?C('#fff'):'#000';x.textAlign='left';x.font=font(f);x.fillText('SONICOD',x0+im+g,cy+f*0.04);return W;
   }
-  function nbox(cx,cy,fpt,inv){if(!nb)return;var f=pt(fpt);x.font=font(f);var w=Math.max(mm(12),x.measureText(nb).width+mm(4.5)),hh=f*1.15+mm(1.6);
-    rr((cx-w/2)/S,(cy-hh/2)/S,w/S,hh/S,2.5,inv?'#fff':'#000',true,.7);x.fillStyle=inv?'#fff':'#000';x.textAlign='center';x.fillText(nb,cx,cy+f*0.04);return w;}
+  function nbox(cx,cy,fpt,inv){if(!nb)return;if(L)inv=false;var f=pt(fpt);x.font=font(f);var w=Math.max(mm(12),x.measureText(nb).width+mm(4.5)),hh=f*1.15+mm(1.6);
+    rr((cx-w/2)/S,(cy-hh/2)/S,w/S,hh/S,2.5,inv?C('#fff'):'#000',true,.7);x.fillStyle=inv?C('#fff'):'#000';x.textAlign='center';x.fillText(nb,cx,cy+f*0.04);return w;}
   function tels(cx,cy,smallPt,telPt,col,gapMm,f2w){ /* « AGENCE SONICOD  0708…  0708… » sur une ligne */
     var a='AGENCE SONICOD',fs=pt(smallPt),ft=pt(telPt),g=mm(gapMm||3);
     var meas=function(z){x.font=font(fs*z,900,HUB_F2);var w=x.measureText(a).width;x.font=font(ft*z,f2w||800,HUB_F2);HUB_TELS.forEach(function(t){w+=g*z+x.measureText(t).width;});return w;};
@@ -3078,7 +3079,7 @@ function hubDraw(h,k,n,model){
       txt(nom,mm(50),mm(29),mm(90),pt(44));
       telLine(tel,mm(50),mm(48),mm(90),33,9.5);
       var f=fit(vil,mm(82),pt(40));x.font=font(f);var w=Math.min(mm(90),x.measureText(vil).width+mm(8)),hh=f*1.05+mm(2);
-      rr((mm(50)-w/2)/S,(mm(68)-hh/2)/S,w/S,hh/S,3,'#000');txt(vil,mm(50),mm(68)+f*0.04,mm(82),f,'#fff');
+      rr((mm(50)-w/2)/S,(mm(68)-hh/2)/S,w/S,hh/S,3,'#000');txt(vil,mm(50),mm(68)+f*0.04,mm(82),f,C('#fff'));
       line(0,88.4,100,88.4,.6);tels(mm(50),mm(92.2),8,12,'#000',3);
       break;}
     case 'cadre':{
@@ -3089,35 +3090,35 @@ function hubDraw(h,k,n,model){
       x.font=font(pt(8),800,HUB_F2);x.fillStyle='#000';x.textAlign='left';x.fillText('TÉLÉPHONE',mm(6.5),mm(32));txt(tel,mm(6.5),mm(41),mm(87),pt(28),'#000','left');
       x.font=font(pt(8),800,HUB_F2);x.fillStyle='#000';x.textAlign='left';x.fillText('VILLE',mm(6.5),mm(52));txt(vil,mm(6.5),mm(63),mm(87),pt(34),'#000','left');
       rect(0,78,100,20);x.restore();
-      logo(mm(6),mm(87.5),7.5,15,true,'left');telsCol(nb?mm(56):mm(68),mm(87.5),6.5,8,'#fff');if(nb)nbox(mm(85),mm(87.5),16,true);
+      logo(mm(6),mm(87.5),7.5,15,true,'left');telsCol(nb?mm(56):mm(68),mm(87.5),6.5,8,C('#fff'));if(nb)nbox(mm(85),mm(87.5),16,true);
       break;}
     case 'ville':{
       rect(0,0,100,30);
       var f2=fit(vil,mm(80),pt(42));x.font=font(f2);var vw=x.measureText(vil).width,ic=mm(11),W2=ic+mm(2)+vw,x0=mm(50)-W2/2;
-      icon(HUB_PN,x0+ic/2,mm(15),ic,'#fff');x.fillStyle='#fff';x.textAlign='left';x.fillText(vil,x0+ic+mm(2),mm(15)+f2*0.04);
+      icon(HUB_PN,x0+ic/2,mm(15),ic,C('#fff'));x.fillStyle=C('#fff');x.textAlign='left';x.fillText(vil,x0+ic+mm(2),mm(15)+f2*0.04);
       txt(nom,mm(50),mm(45),mm(90),pt(32));telLine(tel,mm(50),mm(64),mm(90),24,7.5);
       line(0,80,100,80,.6);logo(mm(4),mm(90),9,16,false,'left');telsCol(nb?mm(62):mm(76),mm(90),6.5,8.5,'#000');if(nb)nbox(mm(88),mm(90),18,false);
       break;}
     case 'double':{
-      rect(0,0,100,26);txt(vil,mm(50),mm(13)+pt(46)*0.04,mm(94),pt(46),'#fff');
+      rect(0,0,100,26);txt(vil,mm(50),mm(13)+pt(46)*0.04,mm(94),pt(46),C('#fff'));
       txt(nom,mm(50),mm(43),mm(90),pt(42));telLine(tel,mm(50),mm(65),mm(90),32,9);
-      rect(0,84,100,16);logo(mm(4),mm(92),9,19,true,'left');telsCol(nb?mm(64):mm(78),mm(92),6.5,10,'#fff');if(nb)nbox(mm(89),mm(92),16,true);
+      rect(0,84,100,16);logo(mm(4),mm(92),9,19,true,'left');telsCol(nb?mm(64):mm(78),mm(92),6.5,10,C('#fff'));if(nb)nbox(mm(89),mm(92),16,true);
       break;}
     case 'colis':{
       var rows=[[2,13],[13,40.5],[40.5,60.7],[60.7,80.9],[80.9,98]];
       rows.forEach(function(r,i){if(i===1)rect(2,r[0],96,r[1]-r[0]);rr(2,r[0],96,r[1]-r[0],0,'#000',true,.6);});
       logo(mm(5),mm(7.5),8,18,false,'left');
-      var tg=nb||'HUB',ft2=pt(15);x.font=font(ft2);var tw2=x.measureText(tg).width+mm(7);rr((mm(95)-tw2)/S,3.8,tw2/S,7.4,1.5,'#000');txt(tg,mm(95)-tw2/2,mm(7.5),tw2,ft2,'#fff');
+      var tg=nb||'HUB',ft2=pt(15);x.font=font(ft2);var tw2=x.measureText(tg).width+mm(7);rr((mm(95)-tw2)/S,3.8,tw2/S,7.4,1.5,'#000');txt(tg,mm(95)-tw2/2,mm(7.5),tw2,ft2,C('#fff'));
       var cap=function(t,y,c){x.font=font(pt(7),900,HUB_F2);x.fillStyle=c||'#000';x.textAlign='left';x.fillText(t,mm(5),y);};
-      cap('VILLE',mm(17.5),'#fff');txt(vil,mm(5),mm(30),mm(90),pt(42),'#fff','left');
+      cap('VILLE',mm(17.5),C('#fff'));txt(vil,mm(5),mm(30),mm(90),pt(42),C('#fff'),'left');
       cap('LIVREUR',mm(44.5));txt(nom,mm(5),mm(53),mm(90),pt(32),'#000','left');
       cap('TÉLÉPHONE',mm(64.7));txt(tel,mm(5),mm(73),mm(90),pt(28),'#000','left');
       tels(mm(50),mm(89.5),7.5,11,'#000',4);
       break;}
     case 'cote':{
       rect(0,0,17,100);
-      rr(3,28,11,11,2,'#fff');try{if(HUB_IMG.complete&&HUB_IMG.naturalWidth)x.drawImage(HUB_IMG,mm(3.6),mm(28.6),mm(9.8),mm(9.8));}catch(e){}
-      x.save();x.translate(mm(8.5),mm(68));x.rotate(-Math.PI/2);x.font=font(pt(24));x.fillStyle='#fff';x.textAlign='center';x.fillText('SONICOD',0,pt(24)*0.04);x.restore();
+      rr(3,28,11,11,2,'#FFF');try{if(HUB_IMG.complete&&HUB_IMG.naturalWidth)x.drawImage(HUB_IMG,mm(3.6),mm(28.6),mm(9.8),mm(9.8));}catch(e){}
+      x.save();x.translate(mm(8.5),mm(68));x.rotate(-Math.PI/2);x.font=font(pt(24));x.fillStyle=C('#fff');x.textAlign='center';x.fillText('SONICOD',0,pt(24)*0.04);x.restore();
       txt(nom,mm(20),mm(17),mm(77),pt(38),'#000','left');telLine(tel,mm(20),mm(39),mm(77),28,8,'left');
       var f3=fit(vil,mm(77)-mm(10),pt(36));icon(HUB_PN,mm(24),mm(61),mm(8));txt(vil,mm(30),mm(61)+f3*0.04,mm(67),f3,'#000','left');
       line(17,78,100,78,.5);x.font=font(pt(7.5),900,HUB_F2);x.fillStyle='#000';x.textAlign='left';x.fillText('AGENCE SONICOD',mm(20),mm(82.5));
@@ -3148,7 +3149,7 @@ function hubSheet(){
   var h='<h2>'+I('printer')+'Imprimer les Hubs <small style="opacity:.6;font-weight:500">100 × 100</small></h2>'+
    '<div class="hubtop"><img id="hubPv" alt=""><div style="flex:1;min-width:0"><div class="tkl" style="margin-top:0">Modèle</div><select id="hubM" onchange="HUB.model=this.value;hubSave();hubPv()">'+
    HUB_MODELS.map(function(m){return '<option value="'+m[0]+'"'+(HUB.model===m[0]?' selected':'')+'>'+m[1]+'</option>';}).join('')+'</select>'+
-   '<label class="hubnum"><input type="checkbox"'+(HUB.num?' checked':'')+' onchange="HUB.num=this.checked;hubSave();hubPv()"> Numéroter les sacs (1/3, 2/3…)</label></div></div>'+
+   '<label class="hubnum"><input type="checkbox"'+(HUB.num?' checked':'')+' onchange="HUB.num=this.checked;hubSave();hubPv()"> Numéroter les sacs (1/3, 2/3…)</label><label class="hubnum"><input type="checkbox"'+(HUB.light?' checked':'')+' onchange="HUB.light=this.checked;hubSave();hubPv()"> Sans fond noir (noir jamais coupé)</label></div></div>'+
    '<div class="tkl">Livreurs · nombre de sacs</div><div class="panel tkls" id="hubLs" style="max-height:44vh">'+hubRows()+'</div>'+
    '<div class="hubx"><div class="tkl" id="hubXT">'+(HUB.ed>=0?'Modifier le Hub':'Nouveau Hub (même design)')+'</div><div class="hubad">'+
    '<input id="hubN" placeholder="LIVREUR" autocomplete="off"><input id="hubT" placeholder="TÉLÉPHONE" inputmode="tel" autocomplete="off"><input id="hubV" placeholder="VILLE" autocomplete="off">'+
