@@ -1347,10 +1347,8 @@ function tkSend(){
   /* Chrome Android (sans l'application) : ouvrir Sonicod Print directement */
   if(/Android/.test(navigator.userAgent)&&!/; wv\)/.test(navigator.userAgent)){
     location.href='intent://print?img='+encodeURIComponent(u.split(',')[1])+'&copies=1#Intent;scheme=sonicodprint;package=ma.sonicod.print;end';return;}
-  try{var b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);
-    var f=new File([a],'ticket-sonicod.jpg',{type:'image/jpeg'});
-    if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(function(){});return;}}catch(e){}
-  tkSave('jpg');
+  try{var dp=(TK&&TK.d||'').split('-');pdfShare(tkPdf(u),'ticket-sonicod'+(dp.length===3?'-'+dp[2]+'-'+dp[1]:'')+'.pdf');return;}catch(e){}
+  tkSave('pdf');
 }
 /* --- brouillon côté serveur : si on oublie « Enregistrer », 23:30 l'enregistre --- */
 var _drT=0,_drLast={};
@@ -3154,8 +3152,7 @@ function hubSheet(){
    '<input id="hubN" placeholder="LIVREUR" autocomplete="off"><input id="hubT" placeholder="TÉLÉPHONE" inputmode="tel" autocomplete="off"><input id="hubV" placeholder="VILLE" autocomplete="off">'+
    '<button class="chip on" onclick="hubAdd()">'+I(HUB.ed>=0?'check':'plus')+'</button></div></div>'+
    (bt?'<div class="btrow">'+I('printer')+'<span>'+(c.a?'<b>'+esc(c.n)+'</b>':'Aucune imprimante choisie')+'</span><button class="chip" onclick="btPick(hubSheet)">'+(c.a?'Changer':'Choisir')+'</button></div>':'')+
-   '<button class="btn" id="hubGo" onclick="hubPrint()"'+(t?'':' disabled')+'>'+I('printer')+(t?'Imprimer '+t+' étiquette'+(t>1?'s':''):'Rien de coché')+'</button>'+
-   (bt?'':'<button class="btn ghost" onclick="hubShare()"'+(t?'':' disabled')+'>'+I('send')+'Partager (app de l’imprimante)</button>')+
+   '<button class="btn" id="hubGo" onclick="hubPrint()"'+(t?'':' disabled')+'>'+I('printer')+hubGoTxt(t)+'</button>'+
    '<button class="btn ghost" onclick="hubClose()">'+(HUB.then?'Retour au ticket':'Fermer')+'</button>'+
 ''
   openSheetUI(h);hubPv();
@@ -3168,8 +3165,7 @@ function hubRows(){
       '<div class="hubq"><button onclick="hubAdj('+i+',-1)">'+I('minus')+'</button><b>'+c+'</b><button onclick="hubAdj('+i+',1)">'+I('plus')+'</button></div></div>';}).join('');
 }
 function hubRefresh(){var l=$('hubLs');if(!l)return;var st=l.scrollTop;l.innerHTML=hubRows();l.scrollTop=st;var t=hubTotal(),g=$('hubGo');
-  if(g){g.disabled=!t;g.innerHTML=I('printer')+(t?'Imprimer '+t+' étiquette'+(t>1?'s':''):'Rien de coché');}
-  var s=document.querySelectorAll('#sheet .btn.ghost');if(s.length>1)s[0].disabled=!t;hubPv();}
+  if(g){g.disabled=!t;g.innerHTML=I('printer')+hubGoTxt(t);}hubPv();}
 function hubTick(i,on){HUB.q[i]=on?Math.max(1,HUB.q[i]||1):0;HUB.pv=i;hubRefresh();}
 function hubAdj(i,d){HUB.q[i]=Math.max(0,Math.min(50,(HUB.q[i]||0)+d));HUB.pv=i;hubRefresh();try{if(A&&A.vibrate)A.vibrate(15);}catch(e){}}
 function hubPv(){var im=$('hubPv');if(!im)return;var i=HUB.pv!=null&&HUB.list[HUB.pv]?HUB.pv:-1;
@@ -3201,25 +3197,48 @@ function hubPrint(){
     };
     next();return;
   }
-  /* iPhone / navigateur : page d'impression 100 × 100 */
-  var box=document.getElementById('hubPrintBox');if(!box){box=document.createElement('div');box.id='hubPrintBox';document.body.appendChild(box);}
-  box.innerHTML=J.map(function(j){return '<img src="'+hubDraw(j.h,j.k,j.n).toDataURL('image/png')+'">';}).join('');
-  var st=document.getElementById('hubPrintCss');if(!st){st=document.createElement('style');st.id='hubPrintCss';document.head.appendChild(st);}
-  st.textContent='#hubPrintBox{display:none}@media print{@page{size:100mm 100mm;margin:0}body>*:not(#hubPrintBox){display:none!important}#hubPrintBox{display:block!important}#hubPrintBox img{display:block;width:100mm;height:100mm;page-break-after:always;break-after:page}}';
-  setTimeout(function(){try{window.print();}catch(e){hubShare();}},250);
-}
-function hubShare(){
-  var J=hubJobs();if(!J.length)return;
-  try{var F=J.map(function(j,i){var u=hubDraw(j.h,j.k,j.n).toDataURL('image/png'),b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(var k=0;k<b.length;k++)a[k]=b.charCodeAt(k);
-      return new File([a],'hub-'+hubKey(j.h.nom).toLowerCase()+'-'+j.k+'.png',{type:'image/png'});});
-    if(navigator.canShare&&navigator.canShare({files:F})){navigator.share({files:F}).catch(function(){});return;}
-  }catch(e){}
-  toast(I('circle-x')+'Partage non disponible sur cet appareil');
+  hubShare();
 }
 
 function hubClose(){var t=HUB.then;HUB.then=null;closeSheet();if(t)setTimeout(t,300);}
 
 
+
+function hubGoTxt(t){return t?'Imprimer '+t+' étiquette'+(t>1?'s':'')+(btHas()?'':' (PDF)'):'Rien de coché';}
+function hubShare(){
+  var J=hubJobs();if(!J.length)return;
+  var pages=J.map(function(j){return hubDraw(j.h,j.k,j.n).toDataURL('image/jpeg',0.92);});
+  pdfShare(pdfPages(pages,100,100,800,800),'hubs-sonicod-'+J.length+'.pdf');
+}
+/* PDF de plusieurs pages (une image JPEG par page) */
+function pdfPages(jpgs,wmm,hmm,iw,ih){
+  var pw=(wmm*72/25.4).toFixed(2),ph=(hmm*72/25.4).toFixed(2),N=jpgs.length;
+  var parts=[],off=[],len=0;function add(x){var u=typeof x==='string'?new TextEncoder().encode(x):x;parts.push(u);len+=u.length;}
+  function obj(n,body){off[n]=len;add(n+' 0 obj\n');body();add('\nendobj\n');}
+  add('%PDF-1.4\n');
+  var kids=[];for(var p=0;p<N;p++)kids.push((3+p*3)+' 0 R');
+  obj(1,function(){add('<< /Type /Catalog /Pages 2 0 R >>');});
+  obj(2,function(){add('<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+N+' >>');});
+  var cs='q '+pw+' 0 0 '+ph+' 0 0 cm /Im0 Do Q';
+  jpgs.forEach(function(jpg,p){var b=atob(jpg.split(',')[1]),img=new Uint8Array(b.length);for(var i=0;i<b.length;i++)img[i]=b.charCodeAt(i);var o=3+p*3;
+    obj(o,function(){add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /XObject << /Im0 '+(o+2)+' 0 R >> >> /Contents '+(o+1)+' 0 R >>');});
+    obj(o+1,function(){add('<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');});
+    obj(o+2,function(){add('<< /Type /XObject /Subtype /Image /Width '+iw+' /Height '+ih+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+img.length+' >>\nstream\n');add(img);add('\nendstream');});});
+  var tot=3+N*3,xr=len,t='xref\n0 '+tot+'\n0000000000 65535 f \n';for(var n=1;n<tot;n++)t+=('000000000'+off[n]).slice(-10)+' 00000 n \n';
+  add(t+'trailer\n<< /Size '+tot+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF');
+  var all=new Uint8Array(len),q=0;parts.forEach(function(u){all.set(u,q);q+=u.length;});
+  var bin='';for(var k=0;k<all.length;k+=8192)bin+=String.fromCharCode.apply(null,all.subarray(k,k+8192));
+  return 'data:application/pdf;base64,'+btoa(bin);
+}
+/* iPhone : le PDF s'ouvre dans le menu Partager → « Imprimer » (AirPrint) ou l'app de l'imprimante */
+function pdfShare(data,name){
+  var b=atob(data.split(',')[1]),arr=new Uint8Array(b.length);for(var i=0;i<b.length;i++)arr[i]=b.charCodeAt(i);
+  var f=new File([arr],name,{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(function(e){if(e&&e.name!=='AbortError')pdfOpen(f);});return;}
+  pdfOpen(f);
+}
+function pdfOpen(f){var url=URL.createObjectURL(f);
+  openSheetUI('<h2>'+I('printer')+'PDF prêt</h2><div class="help">Ouvrez le PDF, puis touchez <b>Partager</b> → <b>Imprimer</b> ou l’app de l’imprimante.</div><a class="btn" href="'+url+'" target="_blank">'+I('download')+'Ouvrir le PDF</a><button class="btn ghost" onclick="closeSheet()">Fermer</button>');}
 </script>
 </body>
 </html>
